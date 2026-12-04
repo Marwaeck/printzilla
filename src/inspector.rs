@@ -102,15 +102,26 @@ impl DamApp {
 
             // where the file came from
             ui.add_space(4.0);
-            ui.horizontal(|ui| {
+            // right to left: the button takes what it needs, the field gets the rest
+            // (the other way round the panel grew a little every frame)
+            ui.allocate_ui_with_layout(Vec2::new(ui.available_width(), 30.0), egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 let mut url = e.url.clone();
-                let has = !url.trim().is_empty();
-                let w = ui.available_width() - if has { 96.0 } else { 0.0 };
+                if !url.trim().is_empty() {
+                    let label = crate::origin::label(&url);
+                    let short: String = if label.chars().count() > 11 { format!("{}…", label.chars().take(10).collect::<String>()) } else { label.clone() };
+                    if ui
+                        .add(egui::Button::new(RichText::new(format!("{short} ↗")).size(12.0)).fill(FIELD).min_size(Vec2::new(0.0, 26.0)))
+                        .on_hover_text(format!("{url}\n\nIm Browser öffnen"))
+                        .clicked()
+                    {
+                        crate::origin::open_url(&crate::origin::normalize(&url));
+                    }
+                }
                 let r = ui.add(
                     egui::TextEdit::singleline(&mut url)
                         .hint_text("Quelle: Link zu MakerWorld, Printables …")
                         .margin(egui::Margin::symmetric(8, 6))
-                        .desired_width(w.max(60.0)),
+                        .desired_width(ui.available_width()),
                 );
                 if r.changed() {
                     if let Some(m) = self.entry_mut(id) {
@@ -122,17 +133,6 @@ impl DamApp {
                         m.url = crate::origin::normalize(&m.url);
                     }
                     self.lib.save();
-                }
-                if has {
-                    let label = crate::origin::label(&url);
-                    let short: String = if label.chars().count() > 11 { format!("{}…", label.chars().take(10).collect::<String>()) } else { label.clone() };
-                    if ui
-                        .add_sized([88.0, 26.0], egui::Button::new(RichText::new(format!("{short} ↗")).size(12.0)).fill(FIELD))
-                        .on_hover_text(format!("{url}\n\nIm Browser öffnen"))
-                        .clicked()
-                    {
-                        crate::origin::open_url(&crate::origin::normalize(&url));
-                    }
                 }
             });
 
